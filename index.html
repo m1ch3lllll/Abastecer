@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>Hoje vou abastecer...?</title>
+
+<!-- iPhone / Add to Home Screen -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Abastecer?">
+<meta name="theme-color" content="#12160f">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Share+Tech+Mono&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12160f;
+    --bg-grain: #171c13;
+    --panel: #1b2117;
+    --panel-2: #202a1c;
+    --line: #333d2c;
+    --etanol: #4fd07a;
+    --etanol-dim: #2c5f3f;
+    --gasolina: #ff8a3d;
+    --gasolina-dim: #7a4620;
+    --text: #eef1e8;
+    --text-muted: #9aa693;
+    --led-bg: #0a0d08;
+    --warn: #ffcf5c;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  *{-webkit-tap-highlight-color:transparent;}
+  body{
+    background:
+      radial-gradient(ellipse at 20% -10%, rgba(79,208,122,0.08), transparent 55%),
+      radial-gradient(ellipse at 90% 0%, rgba(255,138,61,0.07), transparent 50%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100dvh;
+    padding:calc(24px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    overscroll-behavior-y:none;
+  }
+  .wrap{max-width:1000px;margin:0 auto;}
+
+  /* Hero */
+  header.hero{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    padding-bottom:22px;
+    margin-bottom:28px;
+    border-bottom:1px dashed var(--line);
+  }
+  .pump-icon{flex:0 0 auto;}
+  .hero-text h1{
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    font-size:clamp(28px, 5vw, 44px);
+    line-height:0.95;
+    margin:0 0 6px;
+  }
+  .hero-text h1 .q{color:var(--etanol);}
+  .hero-text p{
+    margin:0;
+    color:var(--text-muted);
+    font-size:14px;
+    letter-spacing:0.3px;
+  }
+  .hero-text p b{color:var(--text);font-weight:600;}
+
+  /* Layout */
+  .grid{
+    display:grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap:22px;
+    align-items:start;
+  }
+  @media (max-width: 760px){
+    .grid{grid-template-columns:1fr;}
+    body{padding-left:max(14px, env(safe-area-inset-left));padding-right:max(14px, env(safe-area-inset-right));}
+    header.hero{gap:14px;padding-bottom:18px;margin-bottom:20px;}
+    .display-panel{position:static;}
+    .panel, .display-panel{padding:18px;}
+    .display-panel .head{padding:16px 18px 0;}
+    .led-row, .gauge-wrap, .totals{margin-left:0;margin-right:0;}
+    .segmented button{font-size:13px;padding:12px 4px;}
+    .segmented button small{display:block;font-size:10.5px;}
+    input[type=number]{font-size:16px;padding:13px 12px 13px 30px;}
+    .led-digits{font-size:26px;}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px;margin-top:-10px;}
+    input[type=range]{height:8px;}
+  }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px;
+  }
+
+  .eyebrow{
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:1.2px;
+    font-size:13px;
+    color:var(--text-muted);
+    margin:0 0 16px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:6px;height:6px;border-radius:50%;
+    background:var(--etanol);
+    box-shadow:0 0 8px var(--etanol);
+  }
+
+  .field{margin-bottom:16px;}
+  .field label{
+    display:block;
+    font-size:13px;
+    color:var(--text-muted);
+    margin-bottom:6px;
+    font-weight:500;
+  }
+  .field .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+  .money-input{
+    position:relative;
+  }
+  .money-input span{
+    position:absolute;
+    left:12px;top:50%;transform:translateY(-50%);
+    color:var(--text-muted);
+    font-size:15px;
+    pointer-events:none;
+  }
+  input[type=number]{
+    width:100%;
+    background:var(--led-bg);
+    border:1px solid var(--line);
+    color:var(--text);
+    font-family:'Share Tech Mono',monospace;
+    font-size:17px;
+    padding:11px 12px 11px 30px;
+    border-radius:6px;
+    outline:none;
+    transition:border-color .15s;
+  }
+  input[type=number]:focus{border-color:var(--etanol);}
+  input[type=number]::-webkit-inner-spin-button{opacity:0.4;}
+
+  /* Clima segmented control */
+  .segmented{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:8px;
+  }
+  .segmented button{
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    font-size:14px;
+    padding:10px 6px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--text-muted);
+    border-radius:6px;
+    cursor:pointer;
+    transition:all .15s;
+  }
+  .segmented button.active{
+    background:var(--etanol-dim);
+    border-color:var(--etanol);
+    color:#d9ffe4;
+  }
+  .segmented button:hover:not(.active){border-color:#4a5940;}
+
+  .slider-block{margin-top:18px;}
+  .slider-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:8px;
+  }
+  .slider-head label{font-size:13px;color:var(--text-muted);font-weight:500;}
+  .slider-value{
+    font-family:'Share Tech Mono',monospace;
+    color:var(--gasolina);
+    font-size:15px;
+  }
+  input[type=range]{
+    width:100%;
+    -webkit-appearance:none;
+    height:6px;
+    border-radius:3px;
+    background:linear-gradient(90deg, var(--etanol-dim), var(--gasolina-dim));
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:18px;height:18px;
+    border-radius:50%;
+    background:var(--gasolina);
+    border:2px solid #1b2117;
+    box-shadow:0 0 0 1px var(--gasolina);
+    cursor:pointer;
+    margin-top:-6px;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:18px;height:18px;border-radius:50%;
+    background:var(--gasolina);border:2px solid #1b2117;cursor:pointer;
+  }
+  .range-hint{
+    font-size:12px;
+    color:var(--text-muted);
+    margin-top:8px;
+  }
+  .range-hint b{color:var(--warn);font-weight:600;}
+
+  /* Display panel */
+  .display-panel{
+    position:sticky;
+    top:20px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .display-panel .head{
+    padding:18px 22px 0;
+  }
+  .led-row{
+    margin:14px 22px;
+    background:var(--led-bg);
+    border-radius:8px;
+    border:1px solid #26301f;
+    padding:14px 16px;
+  }
+  .led-row .fuel-label{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    font-size:13px;
+    margin-bottom:6px;
+  }
+  .led-row.etanol .fuel-label{color:var(--etanol);}
+  .led-row.gasolina .fuel-label{color:var(--gasolina);}
+  .led-digits{
+    font-family:'Share Tech Mono',monospace;
+    font-size:30px;
+    letter-spacing:1px;
+  }
+  .led-row.etanol .led-digits{color:#8bffb0;text-shadow:0 0 10px rgba(79,208,122,0.45);}
+  .led-row.gasolina .led-digits{color:#ffb27a;text-shadow:0 0 10px rgba(255,138,61,0.4);}
+  .led-sub{
+    font-family:'Share Tech Mono',monospace;
+    font-size:12.5px;
+    color:var(--text-muted);
+    margin-top:4px;
+  }
+
+  .gauge-wrap{margin:18px 22px 6px;}
+  .gauge-labels{
+    display:flex;justify-content:space-between;
+    font-size:12px;color:var(--text-muted);margin-bottom:6px;
+    font-family:'Share Tech Mono',monospace;
+  }
+  .gauge{
+    height:20px;
+    border-radius:10px;
+    background:var(--etanol-dim);
+    overflow:hidden;
+    display:flex;
+    border:1px solid var(--line);
+  }
+  .gauge .g-gas{
+    background:var(--gasolina);
+    height:100%;
+    width:25%;
+    transition:width .35s ease;
+  }
+  .gauge .g-eta{
+    background:var(--etanol);
+    height:100%;
+    flex:1;
+  }
+
+  .totals{
+    margin:20px 22px 22px;
+    padding-top:16px;
+    border-top:1px dashed var(--line);
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+  }
+  .totals .t-label{
+    font-family:'Barlow Condensed',sans-serif;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    font-size:13px;
+    color:var(--text-muted);
+    font-weight:700;
+  }
+  .totals .t-value{
+    font-family:'Share Tech Mono',monospace;
+    font-size:26px;
+    color:var(--text);
+  }
+  .totals .t-liters{
+    font-size:12px;
+    color:var(--text-muted);
+    margin-top:2px;
+  }
+
+  footer.note{
+    margin-top:26px;
+    font-size:12.5px;
+    line-height:1.6;
+    color:var(--text-muted);
+    padding:16px 18px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:var(--panel);
+  }
+  footer.note b{color:var(--text);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <svg class="pump-icon" width="46" height="56" viewBox="0 0 46 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="6" width="24" height="44" rx="3" stroke="#4fd07a" stroke-width="2.2"/>
+      <rect x="8" y="12" width="16" height="12" rx="1.5" stroke="#4fd07a" stroke-width="1.6" opacity="0.7"/>
+      <line x1="8" y1="30" x2="24" y2="30" stroke="#4fd07a" stroke-width="1.6" opacity="0.7"/>
+      <line x1="8" y1="36" x2="24" y2="36" stroke="#4fd07a" stroke-width="1.6" opacity="0.7"/>
+      <path d="M28 16H33C35.2091 16 37 17.7909 37 20V41C37 43.2091 38.7909 45 41 45C43.2091 45 45 43.2091 45 41V25" stroke="#ff8a3d" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M39 20L45 25" stroke="#ff8a3d" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+    <div class="hero-text">
+      <h1>Hoje vou<br>abastecer<span class="q">...?</span></h1>
+      <p><b>Chevrolet Agile LTZ 2011</b> · Flex 1.4 &nbsp;—&nbsp; calculadora de mistura etanol + gasolina</p>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- FORM -->
+    <div class="panel">
+      <p class="eyebrow">Dados do abastecimento</p>
+
+      <div class="field">
+        <div class="row2">
+          <div>
+            <label for="precoEtanol">Preço do etanol (R$/L)</label>
+            <div class="money-input"><span>R$</span>
+              <input type="number" id="precoEtanol" value="3,00" step="0.01" min="0.1" inputmode="decimal">
+            </div>
+          </div>
+          <div>
+            <label for="precoGasolina">Preço da gasolina (R$/L)</label>
+            <div class="money-input"><span>R$</span>
+              <input type="number" id="precoGasolina" value="5,79" step="0.01" min="0.1" inputmode="decimal">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="valorEtanol">Quanto vai abastecer no total (R$)</label>
+        <div class="money-input"><span>R$</span>
+          <input type="number" id="valorEtanol" value="100,00" step="1" min="1" inputmode="decimal">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Clima de hoje</label>
+        <div class="segmented" id="climaSeg">
+          <button data-p="27" data-hint="20% a 30%">Frio<br><small style="font-weight:400;">abaixo de 15°C</small></button>
+          <button data-p="12" data-hint="10% a 15%" class="active">Ameno<br><small style="font-weight:400;">15° a 22°C</small></button>
+          <button data-p="0" data-hint="0% a 5%">Quente<br><small style="font-weight:400;">acima de 22°C</small></button>
+        </div>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-head">
+          <label>Ajustar manualmente o % de gasolina na mistura</label>
+          <span class="slider-value" id="percOut">12%</span>
+        </div>
+        <input type="range" id="percSlider" min="0" max="35" value="12" step="1">
+        <p class="range-hint" id="rangeHint">Faixa seguindo o clima <b>Ameno</b>: 10% a 15% de gasolina.</p>
+      </div>
+    </div>
+
+    <!-- DISPLAY -->
+    <div class="display-panel">
+      <div class="head">
+        <p class="eyebrow" style="margin-bottom:4px;">Bico da bomba</p>
+      </div>
+
+      <div class="led-row etanol">
+        <div class="fuel-label"><span>Etanol</span><span id="etaLitros">0,0 L</span></div>
+        <div class="led-digits" id="etaValor">R$ 0,00</div>
+        <div class="led-sub" id="etaSub">R$ 0,00 / L</div>
+      </div>
+
+      <div class="led-row gasolina">
+        <div class="fuel-label"><span>Gasolina</span><span id="gasLitros">0,0 L</span></div>
+        <div class="led-digits" id="gasValor">R$ 0,00</div>
+        <div class="led-sub" id="gasSub">R$ 0,00 / L</div>
+      </div>
+
+      <div class="gauge-wrap">
+        <div class="gauge-labels"><span id="gaugeEtaLabel">75% ETANOL</span><span id="gaugeGasLabel">25% GASOLINA</span></div>
+        <div class="gauge"><div class="g-gas" id="gaugeGas"></div><div class="g-eta"></div></div>
+      </div>
+
+      <div class="totals">
+        <div>
+          <div class="t-label">Total a pagar (valor informado)</div>
+          <div class="t-liters" id="totalLitros">0,0 L no tanque</div>
+        </div>
+        <div class="t-value" id="totalValor">R$ 0,00</div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="note">
+    <b>Como funciona:</b> você informa o quanto pretende gastar em etanol — o resto é calculado para manter a proporção de gasolina recomendada para o clima, ajudando na partida a frio e na queima do combustível. O Agile 2011 usa o sistema de "tanquinho" para partida a frio; misturar um pouco de gasolina direto no tanque é uma prática comum entre donos de flex mais antigos para dar um reforço, especialmente se o tanquinho estiver com gasolina velha ou a bombinha não estiver 100%. Isso não muda a mecânica do motor — carros flex aceitam qualquer proporção. <b>Essa é uma sugestão prática e genérica</b>, não uma recomendação oficial da montadora; em caso de dúvida, consulte o manual do veículo ou um mecânico de confiança.
+  </footer>
+
+</div>
+
+<script>
+  const precoEtanolEl = document.getElementById('precoEtanol');
+  const precoGasolinaEl = document.getElementById('precoGasolina');
+  const valorEtanolEl = document.getElementById('valorEtanol');
+  const percSlider = document.getElementById('percSlider');
+  const percOut = document.getElementById('percOut');
+  const rangeHint = document.getElementById('rangeHint');
+  const climaButtons = document.querySelectorAll('#climaSeg button');
+
+  function parseNum(el){
+    const v = el.value.toString().replace(',', '.');
+    const n = parseFloat(v);
+    return isNaN(n) || n < 0 ? 0 : n;
+  }
+
+  function fmtMoney(n){
+    return 'R$ ' + n.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+  function fmtLitros(n){
+    return n.toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1}) + ' L';
+  }
+
+  function setClimaActive(btn){
+    climaButtons.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    percSlider.value = btn.dataset.p;
+    const climaName = btn.textContent.trim().split('\n')[0];
+    rangeHint.innerHTML = `Faixa sugerida no clima <b>${climaName}</b>: ${btn.dataset.hint} de gasolina.`;
+    calcular();
+  }
+
+  climaButtons.forEach(btn => {
+    btn.addEventListener('click', () => setClimaActive(btn));
+  });
+
+  percSlider.addEventListener('input', () => {
+    percOut.textContent = percSlider.value + '%';
+    calcular();
+  });
+
+  [precoEtanolEl, precoGasolinaEl, valorEtanolEl].forEach(el => {
+    el.addEventListener('input', calcular);
+  });
+
+  function calcular(){
+    const precoEtanol = parseNum(precoEtanolEl) || 0.01;
+    const precoGasolina = parseNum(precoGasolinaEl) || 0.01;
+    const valorEtanol = parseNum(valorEtanolEl);
+    const p = Math.min(parseFloat(percSlider.value), 90) / 100;
+
+    percOut.textContent = percSlider.value + '%';
+
+    const valorTotal = valorEtanol; // valor total que será abastecido
+    const valorGasolina = valorTotal * p;
+    const valorEtanolFinal = valorTotal - valorGasolina;
+    const litrosEtanol = valorEtanolFinal / precoEtanol;
+    const litrosGasolina = valorGasolina / precoGasolina;
+    const totalLitros = litrosEtanol + litrosGasolina;
+    const totalValor = valorEtanolFinal + valorGasolina;
+    const percRealGas = p * 100;
+    const percRealEta = 100 - percRealGas;
+
+    document.getElementById('etaValor').textContent = fmtMoney(valorEtanolFinal);
+    document.getElementById('etaLitros').textContent = fmtLitros(litrosEtanol);
+    document.getElementById('etaSub').textContent = fmtMoney(precoEtanol) + ' / L';
+
+    document.getElementById('gasValor').textContent = fmtMoney(valorGasolina);
+    document.getElementById('gasLitros').textContent = fmtLitros(litrosGasolina);
+    document.getElementById('gasSub').textContent = fmtMoney(precoGasolina) + ' / L';
+
+    document.getElementById('gaugeGas').style.width = percRealGas + '%';
+    document.getElementById('gaugeEtaLabel').textContent = percRealEta.toFixed(0) + '% ETANOL';
+    document.getElementById('gaugeGasLabel').textContent = percRealGas.toFixed(0) + '% GASOLINA';
+
+    document.getElementById('totalValor').textContent = fmtMoney(totalValor);
+    document.getElementById('totalLitros').textContent = fmtLitros(totalLitros) + ' no tanque';
+  }
+
+  calcular();
+</script>
+</body>
+</html>
